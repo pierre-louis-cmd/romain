@@ -63,6 +63,8 @@ Les demandes de réservation sont alors envoyées au format JSON avec un numéro
 
 ## Mise en ligne
 
+Le site est déployé sur Vercel depuis le dépôt GitHub `pierre-louis-cmd/romain`, branche `claude/sacpre-website-kuv92h`.
+
 - **GitHub Pages** : dans les paramètres du dépôt, rubrique *Pages*, choisir la branche à publier et le dossier racine.
 - **Netlify** ou **Vercel** : importer le dépôt, sans commande de build, dossier de publication à la racine.
 
