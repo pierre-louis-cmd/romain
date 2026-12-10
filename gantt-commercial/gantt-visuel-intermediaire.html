@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gantt du visuel commercial</title>
+<meta name="claude:search" content="Diagramme de Gantt d'une seule mission : la création d'une vidéo promotionnelle LinkedIn en motion design pour un séminaire de dirigeants en montagne. Tâches jour par jour sur deux semaines de décembre, regroupées en phases, avec jalons en losange et ligne pour aujourd'hui. Planning de livrable, suivi de production vidéo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work : un planning de projet présenté à l'équipe et au jury
+   IDEA une carte de randonnée : le séminaire est le sommet, chaque phase une étape du sentier
+   PICTURE le Gantt lui-même, grand, semaines en colonnes, jalons en losange, ligne d'aujourd'hui
+   COLOUR fond blanc, encre vert profond du visuel, ambre pour ce qui est en cours et les jalons
+   TYPE Fraunces 600 pour les titres (comme la vidéo), Inter pour tout le reste
+   LAYOUT titre et conclusion en haut, Gantt pleine largeur, puis jalons et rôle en deux colonnes */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1b17);--ink:light-dark(#10201b,#eef1ec);--mute:light-dark(#5d6b65,#9fb0a8);--line:light-dark(#e3e8e4,#24332d);--band:light-dark(#f3f6f3,#15241f);--done:light-dark(#10201b,#cfe0d6);--todo:light-dark(#7fa894,#4f7a66);--acc:#e9a640;--today:#c8371e}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:600 clamp(32px,4.4vw,48px)/1.05 Fraunces,Georgia,serif;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+h2{font:600 24px/1.2 Fraunces,Georgia,serif;margin:0 0 14px}
+.lead{font-size:17px;max-width:68ch;margin:0}
+.lead b{font-weight:600}
+.facts{display:flex;flex-wrap:wrap;gap:10px 28px;margin:18px 0 0;padding:0;list-style:none}
+.facts li{display:flex;align-items:baseline;gap:8px}
+.facts strong{font:600 28px/1 Fraunces,Georgia,serif;white-space:nowrap}
+.facts span{color:var(--mute);font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;color:var(--mute);margin:22px 0 12px}
+.legend i{display:inline-block;width:22px;height:10px;border-radius:3px;margin-right:7px;vertical-align:middle}
+.legend .dia{width:11px;height:11px;border-radius:1px;transform:rotate(45deg);background:var(--acc)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.g{min-width:900px;position:relative}
+.row{display:grid;grid-template-columns:300px minmax(0,1fr);border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.name{position:sticky;left:0;z-index:2;background:var(--bg);padding:9px 14px;border-right:1px solid var(--line);font-size:14px;line-height:1.3}
+.name small{display:block;color:var(--mute);font-size:13px;white-space:nowrap}
+.track{position:relative;min-height:52px}
+.ph .name,.ph .track{background:var(--band)}
+.ph .name{font-weight:600;font-size:15px}
+.head .name{font-size:13px;color:var(--mute);display:flex;align-items:flex-end}
+.months,.weeks{position:relative;height:26px}
+.months span,.weeks span{position:absolute;top:0;bottom:0;display:flex;align-items:center;padding-left:6px;font-size:13px;white-space:nowrap;border-left:1px solid var(--line)}
+.months span{font-weight:600}
+.weeks span{color:var(--mute);justify-content:center;padding-left:0}
+.weeks span.we{background:var(--band)}
+.grid i.we{background:var(--band);opacity:.55;border-left:0}
+.grid{position:absolute;top:0;bottom:0;left:300px;right:0;pointer-events:none;z-index:0}
+.bar,.ms,.lab{z-index:1}
+.lab{background:var(--bg);border-radius:3px}
+.grid i{position:absolute;top:0;bottom:0;border-left:1px solid var(--line);opacity:.6}
+.grid .now{border-left:2px solid var(--today);opacity:1}
+.bar{position:absolute;top:15px;height:22px;border-radius:5px;background:var(--todo)}
+.bar.done{background:var(--done)}
+.bar.cours{background:var(--acc)}
+.bar.mine{box-shadow:0 0 0 2px var(--acc)}
+.bar.phase{top:22px;height:8px;border-radius:4px;background:var(--ink);opacity:.35}
+.ms{position:absolute;top:17px;width:18px;height:18px;margin-left:-9px;transform:rotate(45deg);background:var(--acc);border:2px solid var(--bg);border-radius:2px}
+.ms.big{width:22px;height:22px;margin-left:-11px;top:15px;background:var(--today)}
+.lab{position:absolute;top:16px;font-size:13px;white-space:nowrap;color:var(--mute);padding-left:8px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td.d{white-space:nowrap;font-variant-numeric:tabular-nums;width:1%}
+ul.role{margin:0;padding-left:20px}
+ul.role li{margin:0 0 8px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.row{grid-template-columns:200px minmax(0,1fr)}.grid{left:200px}.g{min-width:760px}.name{padding:8px 10px}.facts strong{font-size:24px}}
+</style>
+</head>
+<body>
+<section class="band">
+ <div class="wrap">
+  <h1>Gantt : création du visuel commercial</h1>
+  <p class="lead">Mon rôle : responsable commercial. Ma tâche : la vidéo LinkedIn du séminaire, livrée le 10 décembre.</p>
+  <div class="legend">
+   <span><i style="background:var(--done)"></i>Terminé</span>
+   <span><i style="background:var(--todo)"></i>À venir</span>
+   <span><i class="dia"></i>Jalon</span>
+   <span><i style="background:var(--today);width:3px;height:14px"></i>Aujourd'hui</span>
+  </div>
+  <div class="scroll"><div class="g" id="g"></div></div>
+ </div>
+</section>
+<script>
+{
+const D=(s)=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
+const START=D('2026-12-01'),END=D('2026-12-16'),SPAN=END-START;
+const pos=s=>((D(s)-START)/SPAN*100);
+const TODAY='2026-12-10';
+const fmt=s=>D(s).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PLAN=[
+ {phase:'1. Préparation',tasks:[
+  {n:'Brief : objectif, cible, message',a:'2026-12-01',b:'2026-12-02',st:'done'},
+  {n:'Choix du format LinkedIn 4:5',a:'2026-12-02',b:'2026-12-02',st:'done'},
+  {n:'Écriture des textes des 7 scènes',a:'2026-12-02',b:'2026-12-03',st:'done'}]},
+ {phase:'2. Réalisation',tasks:[
+  {n:'Création de l\'animation',a:'2026-12-03',b:'2026-12-04',st:'done'},
+  {n:'Première version',ms:'2026-12-04'},
+  {n:'Intégration des photos du Sancy',a:'2026-12-07',b:'2026-12-09',st:'done'},
+  {n:'Retour de l\'équipe et ajustements',a:'2026-12-08',b:'2026-12-09',st:'done'},
+  {n:'Finitions : fondus, 60 images/s',a:'2026-12-10',b:'2026-12-10',st:'done'},
+  {n:'Vidéo finale livrée',ms:'2026-12-10'}]},
+ {phase:'3. Publication',tasks:[
+  {n:'Textes définitifs et musique',a:'2026-12-11',b:'2026-12-14',st:'todo'},
+  {n:'Publication sur LinkedIn',a:'2026-12-15',b:'2026-12-15',st:'todo'}]}
+];
+const end=s=>{const d=D(s);d.setDate(d.getDate()+1);return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;};
+const DAYS=[];for(let d=new Date(START);d<END;d.setDate(d.getDate()+1))DAYS.push(new Date(d));
+const isoD=d=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+const we=d=>d.getDay()===0||d.getDay()===6;
+const dw=100/DAYS.length;
+const LET=['D','L','M','M','J','V','S'];
+const months=`<span style="left:0;width:100%">décembre 2026</span>`;
+const days=DAYS.map(d=>`<span class="${we(d)?'we':''}" style="left:${pos(isoD(d))}%;width:${dw}%">${LET[d.getDay()]} ${d.getDate()}</span>`).join('');
+let rows=`<div class="row head"><div class="name">Mois</div><div class="track months">${months}</div></div>
+<div class="row head"><div class="name">Jour</div><div class="track weeks">${days}</div></div>`;
+PLAN.forEach(p=>{
+ const all=p.tasks.flatMap(t=>t.ms?[t.ms]:[t.a,t.b]).sort((x,y)=>D(x)-D(y));
+ const a=all[0],b=all[all.length-1];
+ rows+=`<div class="row ph"><div class="name">${esc(p.phase)}</div><div class="track"><div class="bar phase" style="left:${pos(a)}%;width:${pos(end(b))-pos(a)}%"></div></div></div>`;
+ p.tasks.forEach(t=>{
+  if(t.ms){
+   const x=pos(end(t.ms))-dw/2;
+   rows+=`<div class="row"><div class="name">${esc(t.n)}<small>${esc(fmt(t.ms))} · jalon</small></div><div class="track"><div class="ms" style="left:${x}%"></div></div></div>`;
+  }else{
+   const l=pos(t.a),w=pos(end(t.b))-l,when=t.a===t.b?fmt(t.a):`${fmt(t.a)} au ${fmt(t.b)}`;
+   const lab=(l+w>78)?`<div class="lab" style="right:${100-l}%;left:auto;padding:0 8px 0 0">${esc(when)}</div>`:`<div class="lab" style="left:${l+w}%">${esc(when)}</div>`;
+   rows+=`<div class="row"><div class="name">${esc(t.n)}<small>${esc(when)}</small></div><div class="track"><div class="bar ${t.st}" style="left:${l}%;width:${w}%"></div></div></div>`;
+  }
+ });
+});
+const grid=DAYS.map(d=>`<i class="${we(d)?'we':''}" style="left:${pos(isoD(d))}%;${we(d)?'width:'+dw+'%':''}"></i>`).join('')+`<i class="now" style="left:${pos(TODAY)+dw*.75}%"></i>`;
+const g=document.getElementById('g');
+g.innerHTML=rows+`<div class="grid">${grid}</div>`;
+}
+</script>
+</body>
+</html>
