@@ -88,7 +88,7 @@ const PHOTO_AIGUILLES='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA
 /* =========================================================
    1. CONSTANTES ET CONTENU PAR DÉFAUT
    ========================================================= */
-const STORE_KEY = 'studio-motion-sancy-v5';
+const STORE_KEY = 'studio-motion-sancy-v6';
 const FORMATS = {
   '4:5':  [1080,1350,'LinkedIn, fil d\'actualité 4:5 (recommandé)'],
   '1:1':  [1080,1080,'Carré 1:1'],
@@ -111,7 +111,7 @@ const DEFAULT_CONFIG = () => ({
   pictos:false,
   logo:null,
   fontTitle:'Fraunces',
-  transition:0.5,
+  transition:0.9,
   palette:{bg:'#10201b', soft:'#7fa894', text:'#f6f1e7', accent:'#e9a640'},
   scenes:[
     {id:uid(), type:'hook', on:true, hideSun:true, dur:7, bg:PHOTO_PIC, fx:'zoom', textPos:'haut', focusX:47, focusY:75, overlay:.7,
@@ -185,7 +185,7 @@ function measure(ctx,text,o){setFont(ctx,o);return wrap(ctx,text,o.maxW).length*
 function revealLines(ctx,text,o){
   setFont(ctx,o);
   if(o.spacing) ctx.letterSpacing=o.spacing+'px';
-  const ls=wrap(ctx,text,o.maxW), lh=o.size*(o.lh||1.12), st=o.stagger??.12, d=o.dur||.8;
+  const ls=wrap(ctx,text,o.maxW), lh=o.size*(o.lh||1.12), st=o.stagger??.12, d=o.dur||.9;
   ctx.textBaseline='top'; ctx.textAlign=o.align||'left';
   ls.forEach((l,i)=>{
     const p=eo(seg(o.t,o.delay+i*st,o.delay+i*st+d)); if(p<=0) return;
@@ -268,16 +268,16 @@ function photoXf(img,W,H,z,fx,fy){ // cadrage "cover" + zoom centré sur le poin
 }
 let fxCanvas=null;
 function drawPhoto(ctx,s,img,t,d,L,a,cfg){
-  const {W,H,u}=L, fx=s.fx||'zoom', p=clamp(t/d);
+  const {W,H,u}=L, fx=s.fx||'zoom', p=clamp(t/d), pl=t/d; // pl : progression linéaire, continue au-delà de la fin
   let X;
   if(fx==='lumiere'||fx==='soleil'){
     // "lumiere" : la caméra remonte du bas de la photo jusqu'à l'horizon ; "soleil" : cadré en haut, zoom arrière
     const iw0=img.naturalWidth, ih0=img.naturalHeight;
-    const sc=Math.max(W/iw0,H/ih0)*(fx==='lumiere'?1.16-.04*eio(p):1.14-.08*eio(p));
+    const sc=Math.max(W/iw0,H/ih0)*Math.max(1,fx==='lumiere'?1.16-.04*pl:1.14-.08*pl);
     const k=fx==='lumiere'?1-eio(seg(t,0,d*.9)):0;
     X={s:sc, x:clamp(W/2-(s.focusX??50)/100*iw0*sc, W-iw0*sc, 0), y:-(ih0*sc-H)*k};
   } else {
-    const z=fx==='dezoom'?1.12-.12*eio(p):1+.12*eio(p);
+    const z=fx==='dezoom'?Math.max(1,1.14-.12*pl):1.02+.12*pl;
     X=photoXf(img,W,H,z,(s.focusX??50)/100,(s.focusY??50)/100);
   }
   const iw=img.naturalWidth*X.s, ih=img.naturalHeight*X.s;
@@ -590,17 +590,22 @@ function render(gt){
   const L=layout(),{seq,total}=timeline();
   ctx.save(); ctx.clearRect(0,0,L.W,L.H);
   const g=clamp(gt,0,Math.max(0,total-1e-4));
-  const cur=seq.find(e=>g>=e.start&&g<e.start+e.dur);
+  const ci=seq.findIndex(e=>g>=e.start&&g<e.start+e.dur), cur=seq[ci], prev=ci>0?seq[ci-1]:null, last=ci===seq.length-1;
   let a=0,t=0,d=1,fout=1;
+  const PF=clamp(+cfg.transition||.9,.05,3); // durée du fondu enchaîné des photos
   if(cur){
-    t=g-cur.start; d=cur.dur; const F=clamp(+cfg.transition||.5,.05,d/2);
-    fout=1-eio(seg(t,d-F,d)); a=Math.min(eo(seg(t,0,F)),fout);
+    t=g-cur.start; d=cur.dur; const TF=Math.min(.55,d/3);
+    fout=last?1:1-eio(seg(t,d-TF,d));               // le texte s'efface juste avant la fin de la scène
+    a=Math.min(eo(seg(t,0,.3)),fout);
   }
-  drawBackground(ctx,L,gt,total,cfg,cur&&cur.s.hideSun?1-a:1);
+  drawBackground(ctx,L,gt,total,cfg,cur&&cur.s.hideSun?0:1);
   if(cur){
-    const img=getImg(cur.s.bg);
-    if(img) drawPhoto(ctx,cur.s,img,t,d,L,a,cfg);
-    ctx.save(); ctx.globalAlpha=a; ctx.translate(0,-36*L.u*(1-fout));
+    const img=getImg(cur.s.bg), pf=prev?Math.min(PF,d*.4,prev.dur*.4):0;
+    const pimg=prev&&t<pf?getImg(prev.s.bg):null;
+    // la photo précédente continue de bouger pendant que la suivante apparaît par-dessus
+    if(pimg) drawPhoto(ctx,prev.s,pimg,prev.dur+t,prev.dur,L,1,cfg);
+    if(img) drawPhoto(ctx,cur.s,img,t,d,L,pimg?eio(seg(t,0,pf)):(ci===0?1:eo(seg(t,0,pf||.5))),cfg);
+    ctx.save(); ctx.globalAlpha=a; ctx.translate(0,-24*L.u*eio(1-fout));
     ctx.shadowColor=rgba(cfg.palette.bg,.55); ctx.shadowBlur=22*L.u; ctx.shadowOffsetY=2*L.u;
     try{TYPES[cur.s.type].draw(ctx,cur.s,t,d,L,cfg);}catch(e){console.error(e);}
     ctx.restore();
