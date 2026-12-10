@@ -85,7 +85,7 @@ const PHOTO_SOMMET='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUEB
 /* =========================================================
    1. CONSTANTES ET CONTENU PAR DÉFAUT
    ========================================================= */
-const STORE_KEY = 'studio-motion-sancy-v3';
+const STORE_KEY = 'studio-motion-sancy-v4';
 const FORMATS = {
   '4:5':  [1080,1350,'LinkedIn, fil d\'actualité 4:5 (recommandé)'],
   '1:1':  [1080,1080,'Carré 1:1'],
@@ -104,6 +104,8 @@ const DEFAULT_CONFIG = () => ({
   showBrand:true,
   showProgress:true,
   showSun:true,
+  illustration:false,
+  pictos:false,
   logo:null,
   fontTitle:'Fraunces',
   transition:0.5,
@@ -115,7 +117,7 @@ const DEFAULT_CONFIG = () => ({
     {id:uid(), type:'concept', on:true, hideSun:true, dur:4.2, bg:PHOTO_SOMMET, fx:'zoom', textPos:'bas', focusX:30, focusY:40, overlay:.9,
       big:'2 jours',
       lines:['10 dirigeants','1 massif volcanique','0 slide PowerPoint']},
-    {id:uid(), type:'programme', on:true, dur:7.5, bg:null,
+    {id:uid(), type:'programme', on:true, hideSun:true, dur:7.5, bg:PHOTO_SANCY, fx:'dezoom', textPos:'plein', focusX:46, focusY:40, overlay:.9,
       title:'Le programme',
       steps:[
         {t:'Ascension du puy de Sancy', s:'Avec un guide de montagne', icon:'rando'},
@@ -124,14 +126,14 @@ const DEFAULT_CONFIG = () => ({
         {t:'Soirée et nuit au buron', s:'Col de la Croix Saint-Robert', icon:'buron'},
         {t:'Récupération aux thermes', s:'Le Mont-Dore, jour 2', icon:'thermes'}
       ]},
-    {id:uid(), type:'plus', on:true, hideSun:true, dur:4.2, bg:null, decor:'respiration',
+    {id:uid(), type:'plus', on:true, hideSun:true, dur:4.2, bg:PHOTO_SOMMET, fx:'dezoom', textPos:'bas', focusX:30, focusY:40, overlay:.95, decor:'aucun',
       kicker:'Notre petit plus',
       title:'Une séance de méditation face aux volcans',
       sub:'Chacun de nous apporte un talent. Le nôtre : vous aider à ralentir.'},
-    {id:uid(), type:'chiffres', on:true, hideSun:true, dur:4.2, bg:null,
+    {id:uid(), type:'chiffres', on:true, hideSun:true, dur:4.2, bg:PHOTO_SANCY, fx:'zoom', textPos:'plein', focusX:46, focusY:47, overlay:.9,
       title:'En bref',
       items:[{v:'10',l:'places, pas une de plus'},{v:'500'+NB+'€',l:'par participant'},{v:'2'+NB+'jours',l:'pour vraiment décrocher'}]},
-    {id:uid(), type:'equipe', on:true, hideSun:true, dur:3.8, bg:null,
+    {id:uid(), type:'equipe', on:true, hideSun:true, dur:3.8, bg:PHOTO_SOMMET, fx:'zoom', textPos:'plein', focusX:50, focusY:20, overlay:.9,
       big:'12', title:'étudiants',
       sub:'ont construit cette expérience pour les dirigeants qui veulent prendre de la hauteur.'},
     {id:uid(), type:'cta', on:true, hideSun:true, dur:4.6, bg:PHOTO_SANCY, fx:'soleil', textPos:'bas', focusX:46, focusY:47, sunX:13, horizon:12, overlay:.9,
@@ -201,6 +203,7 @@ function drawBackground(ctx,L,gt,total,cfg,sunA=1){
   const g=ctx.createLinearGradient(0,0,0,H);
   g.addColorStop(0,P.bg); g.addColorStop(1,mix(P.bg,P.soft,.28));
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  if(!cfg.illustration) return; // fond uni : aucun dessin
 
   // particules (poussière d'étoiles)
   for(let i=0;i<70;i++){
@@ -275,7 +278,7 @@ function drawPhoto(ctx,s,img,t,d,L,a,cfg){
   const iw=img.naturalWidth*X.s, ih=img.naturalHeight*X.s;
   ctx.save(); ctx.globalAlpha=a;
   ctx.drawImage(img,X.x,X.y,iw,ih);
-  if(fx==='lumiere'||fx==='soleil'){
+  if((fx==='lumiere'||fx==='soleil')&&s.addSun){
     const q=fx==='soleil'?1:eio(seg(t,.15,d*.85));
     const hy=X.y+(s.horizon??12)/100*ih, sx=X.x+(s.sunX??10)/100*iw, r=58*u;
     if(q<1){
@@ -308,7 +311,9 @@ function drawPhoto(ctx,s,img,t,d,L,a,cfg){
   }
   // voile sombre pour la lisibilité des textes
   const o=s.overlay??.6, v=ctx.createLinearGradient(0,0,0,H), B=cfg.palette.bg;
-  if(s.textPos==='bas'){
+  if(s.textPos==='plein'){
+    v.addColorStop(0,rgba(B,.85*o)); v.addColorStop(.5,rgba(B,.7*o)); v.addColorStop(1,rgba(B,.88*o));
+  } else if(s.textPos==='bas'){
     v.addColorStop(0,rgba(B,.3*o)); v.addColorStop(.22,rgba(B,0)); v.addColorStop(.36,rgba(B,0));
     v.addColorStop(.56,rgba(B,.72*o)); v.addColorStop(.8,rgba(B,.9*o)); v.addColorStop(1,rgba(B,.96*o));
   } else {
@@ -421,7 +426,8 @@ function drawProgramme(ctx,s,t,d,L,cfg){
     ctx.save(); ctx.translate(lx,y); ctx.scale(sc,sc);
     ctx.fillStyle=mix(P.bg,P.soft,.15); ctx.strokeStyle=P.accent; ctx.lineWidth=3*u;
     ctx.beginPath(); ctx.arc(0,0,r,0,7); ctx.fill(); ctx.stroke();
-    drawIcon(ctx,st.icon,0,0,r*1.05,P.accent);
+    if(cfg.pictos) drawIcon(ctx,st.icon,0,0,r*1.05,P.accent);
+    else {setFont(ctx,{size:r*.95,weight:700,family:'Inter'}); ctx.fillStyle=P.accent; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(String(i+1),0,r*.06);}
     ctx.restore();
     const tx=lx+r+30*u, tw=L.colW-(tx-L.x0), s1=Math.min(46*u,gap*.3), s2=Math.min(30*u,gap*.2);
     revealLines(ctx,st.t,{x:tx,y:y-s1*.95,size:s1,weight:700,family:'Inter',color:P.text,maxW:tw,t,delay:ti});
@@ -445,7 +451,7 @@ function drawPlus(ctx,s,t,d,L,cfg){
     ctx.restore(); ctx.fillStyle=rgba(P.accent,.95*ap); ctx.beginPath(); ctx.arc(cx,cy,64*u,0,7); ctx.fill();
   }
   const ts=80*u, th=measure(ctx,s.title,{size:ts,family:cfg.fontTitle,maxW:L.colW});
-  let y=L.H*.5;
+  let y=L.H*(s.textPos==='bas'?.6:.5);
   y+=kicker(ctx,s.kicker,L.x0,y,t,.3,L,cfg);
   revealLines(ctx,s.title,{x:L.x0,y,size:ts,family:cfg.fontTitle,color:P.text,maxW:L.colW,t,delay:.5});
   y+=th+30*u;
@@ -497,7 +503,8 @@ function drawEquipe(ctx,s,t,d,L,cfg){
   y+=ts*1.15+30*u;
   revealLines(ctx,s.sub,{x:L.x0,y,size:36*u,weight:400,family:'Inter',color:P.text,alpha:.85,maxW:L.colW*.92,t,delay:.9,lh:1.35});
   y+=sh+80*u;
-  // la cordée : un point par personne, reliés par une corde
+  // la cordée : un point par personne, reliés par une corde (option)
+  if(!s.cordee) return;
   const nb=clamp(parseInt(s.big,10)||12,1,40), w=Math.min(L.colW,nb*70*u), step=nb>1?w/(nb-1):0;
   const pt=i=>[L.x0+i*step, y+Math.sin(i*.7+t*2)*8*u];
   const lp=eio(seg(t,1.1,1.1+nb*.06));
@@ -534,25 +541,25 @@ function drawCta(ctx,s,t,d,L,cfg){
 
 const TYPES = {
   hook:     {label:'Accroche', draw:drawHook,
-             fields:[['kicker','text','Sur-titre'],['title','textarea','Titre principal'],['textPos','select','Position du texte',{haut:'En haut',bas:'En bas (laisse voir le ciel)'}]],
+             fields:[['kicker','text','Sur-titre'],['title','textarea','Titre principal'],['textPos','select','Position du texte',{haut:'En haut',bas:'En bas (laisse voir le ciel)',plein:'Photo assombrie partout'}]],
              defaults:{dur:3.5,kicker:'Sur-titre',title:'Votre grande question ici'}},
   concept:  {label:'Concept (grand chiffre + liste)', draw:drawConcept,
-             fields:[['big','text','Grand texte'],['lines','list','Lignes (une par ligne)'],['textPos','select','Position du texte',{haut:'En haut',bas:'En bas (laisse voir le ciel)'}]],
+             fields:[['big','text','Grand texte'],['lines','list','Lignes (une par ligne)'],['textPos','select','Position du texte',{haut:'En haut',bas:'En bas (laisse voir le ciel)',plein:'Photo assombrie partout'}]],
              defaults:{dur:3.8,big:'2 jours',lines:['Ligne 1','Ligne 2','Ligne 3']}},
   programme:{label:'Programme / étapes', draw:drawProgramme,
              fields:[['title','text','Titre'],['steps','objlist','Étapes',[['t','text','Titre'],['s','text','Détail'],['icon','select','Icône',ICONS]],{t:'Nouvelle étape',s:'Détail',icon:'etoile'}]],
              defaults:{dur:7,title:'Le programme',steps:[{t:'Étape 1',s:'Détail',icon:'rando'},{t:'Étape 2',s:'Détail',icon:'repas'}]}},
   plus:     {label:'Atout / activité', draw:drawPlus,
              fields:[['kicker','text','Sur-titre'],['title','textarea','Titre'],['sub','textarea','Texte'],['decor','select','Décor',{respiration:'Cercles qui respirent',soleil:'Soleil rayonnant',aucun:'Aucun'}]],
-             defaults:{dur:4.2,kicker:'Notre petit plus',title:'Titre de l\'activité',sub:'Une phrase pour la décrire.',decor:'soleil'}},
+             defaults:{dur:4.2,kicker:'Notre petit plus',title:'Titre de l\'activité',sub:'Une phrase pour la décrire.',decor:'aucun'}},
   chiffres: {label:'Chiffres clés', draw:drawChiffres,
              fields:[['title','text','Titre'],['items','objlist','Chiffres',[['v','text','Valeur'],['l','text','Légende']],{v:'1',l:'légende'}]],
              defaults:{dur:4.2,title:'En bref',items:[{v:'10',l:'places'},{v:'500'+NB+'€',l:'par personne'}]}},
   equipe:   {label:'Équipe', draw:drawEquipe,
-             fields:[['big','text','Nombre (dessine aussi la cordée)'],['title','text','Titre'],['sub','textarea','Texte']],
+             fields:[['big','text','Nombre'],['title','text','Titre'],['sub','textarea','Texte']],
              defaults:{dur:3.8,big:'12',title:'étudiants',sub:'Une phrase sur l\'équipe.'}},
   cta:      {label:'Appel à l\'action', draw:drawCta,
-             fields:[['kicker','text','Sur-titre'],['title','textarea','Titre'],['button','text','Texte du bouton'],['contact','text','Contact (mail, site, téléphone)'],['textPos','select','Position du texte',{haut:'En haut',bas:'En bas (laisse voir le ciel)'}]],
+             fields:[['kicker','text','Sur-titre'],['title','textarea','Titre'],['button','text','Texte du bouton'],['contact','text','Contact (mail, site, téléphone)'],['textPos','select','Position du texte',{haut:'En haut',bas:'En bas (laisse voir le ciel)',plein:'Photo assombrie partout'}]],
              defaults:{dur:4.4,kicker:'',title:'Rejoignez-nous',button:'Contactez-nous',contact:'contact@votre-site.fr'}}
 };
 
@@ -722,6 +729,8 @@ function buildPanel(){
     ...field('Police des titres',selectInput(cfg,'fontTitle',FONTS)),
     ...field('Durée des fondus entre scènes (s)',el('input',{type:'number',min:.1,max:1.5,step:.1,value:cfg.transition,oninput:e=>{cfg.transition=+e.target.value;save();}})),
     el('label',{class:'check'},el('input',{type:'checkbox',checked:cfg.showBrand,onchange:e=>{cfg.showBrand=e.target.checked;save();}}),'Afficher le nom ou le logo en haut'),
+    el('label',{class:'check'},el('input',{type:'checkbox',checked:!!cfg.illustration,onchange:e=>{cfg.illustration=e.target.checked;save();}}),'Fond illustré quand une scène n\'a pas de photo'),
+    el('label',{class:'check'},el('input',{type:'checkbox',checked:!!cfg.pictos,onchange:e=>{cfg.pictos=e.target.checked;save();}}),'Pictogrammes dessinés dans le programme (sinon des numéros)'),
     el('label',{class:'check'},el('input',{type:'checkbox',checked:cfg.showSun!==false,onchange:e=>{cfg.showSun=e.target.checked;save();}}),'Afficher le soleil levant'),
     el('label',{class:'check'},el('input',{type:'checkbox',checked:cfg.showProgress,onchange:e=>{cfg.showProgress=e.target.checked;save();}}),'Afficher la barre de progression'),
 
@@ -788,10 +797,12 @@ function sceneCard(s,i){
     el('div',{class:'row'},fileInput(dd=>s.bg=dd), s.bg?el('button',{class:'small',onclick:()=>{s.bg=null;save();buildPanel();}},'Retirer'):null));
   if(s.bg){
     const num=(k,lb,def,min,max,step)=>field(lb,el('input',{type:'number',min,max,step,value:s[k]??def,oninput:e=>{s[k]=+e.target.value;save();}}));
-    body.append(...field('Animation de la photo',selectInput(s,'fx',{zoom:'Zoom avant lent',dezoom:'Zoom arrière lent',lumiere:'Lever de soleil (la lumière arrive)',soleil:'Soleil levé + zoom arrière'},()=>buildPanel())));
+    body.append(...field('Animation de la photo',selectInput(s,'fx',{zoom:'Zoom avant lent',dezoom:'Zoom arrière lent',lumiere:'Remontée du bas vers le haut',soleil:'Cadré en haut, zoom arrière'},()=>buildPanel())));
     if(!s.fx) s.fx='zoom';
     body.append(el('div',{class:'row'},el('div',{},...num('focusX','Point de zoom, horizontal (%)',50,0,100,1)),el('div',{},...num('focusY','Point de zoom, vertical (%)',50,0,100,1))));
     if(s.fx==='lumiere'||s.fx==='soleil')
+      body.append(el('label',{class:'check'},el('input',{type:'checkbox',checked:!!s.addSun,onchange:e=>{s.addSun=e.target.checked;save();buildPanel();}}),'Ajouter un soleil dessiné (effet)'));
+    if((s.fx==='lumiere'||s.fx==='soleil')&&s.addSun)
       body.append(el('div',{class:'row'},el('div',{},...num('sunX','Soleil, position horizontale (%)',10,0,100,1)),el('div',{},...num('horizon','Ligne d\'horizon, hauteur (%)',12,0,100,.5))));
     body.append(...num('overlay','Assombrissement pour le texte (0 à 1)',.6,0,1,.05));
   }
